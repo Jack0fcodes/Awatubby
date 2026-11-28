@@ -14,7 +14,7 @@
 <header class="top"><div class="brand">awatubby </div><a href="./">← View portfolio</a></header>
 <section id="login-panel" class="panel login">
 <h1>Studio login</h1>
-<form id="login-form"><div class="field"><input id="email" type="email" autocomplete="email" required aria-label="Email address" placeholder="Email address"></div><button class="primary" id="login-button" type="submit">Send sign-in link</button></form>
+<form id="login-form" onsubmit="event.preventDefault(); return false;"><div class="field"><input id="email" type="email" autocomplete="email" required aria-label="Email address" placeholder="Email address"></div><button class="primary" id="login-button" type="submit">Send sign-in link</button></form>
 <div id="login-status" class="status" role="status">Sign in with your email.</div>
 </section>
 <section id="admin-panel" hidden>
@@ -51,7 +51,7 @@
    return;
  }
  const client=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
- $('login-form').addEventListener('submit',async event=>{event.preventDefault();const email=$('email').value.trim().toLowerCase();if(!email)return;const button=$('login-button');button.disabled=true;message($('login-status'),'Sending secure sign-in link…');try{const {error}=await client.auth.signInWithOtp({email,options:{emailRedirectTo:'https://jack0fcodes.github.io/Awatubby/admin.html'}});if(error)throw error;message($('login-status'),'Sign-in link sent. Open the newest email and tap the link once.','good')}catch(err){message($('login-status'),err.message||'Could not send sign-in link.','error')}finally{button.disabled=false}});
+
  const loginPanel=$('login-panel'),adminPanel=$('admin-panel'),loginStatus=$('login-status'),adminStatus=$('admin-status');
  let items=[],adminEmail='';
  function message(el,text,type=''){el.textContent=text;el.className='status'+(type?' '+type:'')}
