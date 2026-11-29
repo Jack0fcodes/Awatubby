@@ -110,7 +110,7 @@
    adminEmail=email;message(adminStatus,'Signed in as '+email,'good');
    await Promise.all([loadItems(),loadSiteAssets(),loadTheme()]);return true;
  }
- const siteAssetDefs= const siteAssetDefs=[{key:'logo',label:'Logo',note:'Header logo',fallback:'assets/logo/logo.gif'},{key:'hanging_logo',label:'Hanging logo',note:'Logo shown while scrolling',fallback:'assets/logo/hanging-cat.gif'},{key:'header_gif',label:'Header GIF',note:'Hero animation',fallback:'assets/hero/hero.gif'},{key:'about_gif',label:'About GIF',note:'About section image',fallback:'assets/about/about.gif'}];
+ const siteAssetDefs=[{key:'logo',label:'Logo',note:'Header logo',fallback:'assets/logo/logo.gif'},{key:'hanging_logo',label:'Hanging logo',note:'Logo shown while scrolling',fallback:'assets/logo/hanging-cat.gif'},{key:'header_gif',label:'Header GIF',note:'Hero animation',fallback:'assets/hero/hero.gif'},{key:'about_gif',label:'About GIF',note:'About section image',fallback:'assets/about/about.gif'}];
  async function loadSiteAssets(){
    const host=$('site-assets-list');host.replaceChildren();
    const {data,error}=await client.from('site_assets').select('asset_key,image_path');
@@ -285,7 +285,7 @@
      message(loginStatus,'Could not verify Studio access right now. Your sign-in is kept; refresh to retry. '+(err.message||''),'error');
    }finally{checkingUserId=''}
  }
- // Register first, then restore the session. // Register first, then restore the session. The extra restore catches Safari
+ // Register first, then restore the session. The extra restore catches Safari
  // returning from an email link after the initial auth event has already fired.
  client.auth.onAuthStateChange((event,session)=>{
    if(session&&['INITIAL_SESSION','SIGNED_IN','TOKEN_REFRESHED','USER_UPDATED'].includes(event)){
