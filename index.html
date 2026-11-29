@@ -171,10 +171,12 @@ header .brand-mark.is-hanging .brand-hanging{opacity:1!important;transform:trans
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
+// Capture the callback URL before Supabase consumes/removes the PKCE code.
+const studioCallbackAtLoad=new URLSearchParams(window.location.search).has('code');
 window.awatubbySupabase=window.supabase.createClient('https://ytwskhihsglneebiqnql.supabase.co','sb_publishable_2cFsK5dNf9WNBAuPxWpvfw_UuFRjQj-',{auth:{flowType:'pkce',detectSessionInUrl:true}});
 window.awatubbySupabase.auth.onAuthStateChange((event,session)=>{
- if(session&&new URLSearchParams(window.location.search).has('code')&&(event==='SIGNED_IN'||event==='INITIAL_SESSION')){
-  window.location.replace('./admin.html');
+ if(studioCallbackAtLoad&&session&&(event==='SIGNED_IN'||event==='INITIAL_SESSION')){
+  setTimeout(()=>window.location.replace('./admin.html'),0);
  }
 });
 </script>
