@@ -288,14 +288,17 @@
      message(loginStatus,'Could not verify Studio access right now. Your sign-in is kept; refresh to retry. '+(err.message||''),'error');
    }finally{checkingUserId=''}
  }
- // Register first, then restore the session. The extra restore catches Safari
- // returning from an email link after the initial auth event has already fired.
+ // Register first, then restore the session. During a magic-link callback,
+ // Supabase may emit INITIAL_SESSION with no session before the PKCE exchange
+ // finishes. Do not let that initial empty event reset the callback status.
+ let callbackExchangePromise=null;
+ const hasAuthCallbackCode=Boolean(new URLSearchParams(location.search).get('code'));
  client.auth.onAuthStateChange((event,session)=>{
+   if(event==='INITIAL_SESSION'&&!session&&hasAuthCallbackCode)return;
    if(session&&['INITIAL_SESSION','SIGNED_IN','TOKEN_REFRESHED','USER_UPDATED'].includes(event)){
      setTimeout(()=>handleSession(session),0);
    }else if(event==='SIGNED_OUT'){handleSession(null)}
  });
- let callbackExchangePromise=null;
  async function restoreStudioSession(){
    try{
      const code=new URLSearchParams(location.search).get('code');
