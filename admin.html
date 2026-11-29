@@ -100,14 +100,17 @@
  }
  async function checkAdmin(session){
    const email=(session.user.email||'').trim().toLowerCase();
-   if(!email){message(loginStatus,'Signed in, but Supabase did not return an email for this session.','error');return false}
+   if(!email)throw new Error('Signed in, but Supabase did not return an email for this session.');
    const {data,error}=await client.from('gallery_admins').select('email').eq('email',email).maybeSingle();
-   if(error){console.error('Studio admin lookup failed:',error);message(loginStatus,'Admin verification failed. Please refresh and try again.','error');return false}
+   if(error){
+     console.error('Studio admin lookup failed:',error);
+     throw new Error('Admin verification request failed: '+error.message);
+   }
    if(!data){message(loginStatus,'This email is not authorized for Awatubby Studio.','error');return false}
    adminEmail=email;message(adminStatus,'Signed in as '+email,'good');
    await Promise.all([loadItems(),loadSiteAssets(),loadTheme()]);return true;
  }
- const siteAssetDefs=[{key:'logo',label:'Logo',note:'Header logo',fallback:'assets/logo/logo.gif'},{key:'hanging_logo',label:'Hanging logo',note:'Logo shown while scrolling',fallback:'assets/logo/hanging-cat.gif'},{key:'header_gif',label:'Header GIF',note:'Hero animation',fallback:'assets/hero/hero.gif'},{key:'about_gif',label:'About GIF',note:'About section image',fallback:'assets/about/about.gif'}];
+ const siteAssetDefs= const siteAssetDefs=[{key:'logo',label:'Logo',note:'Header logo',fallback:'assets/logo/logo.gif'},{key:'hanging_logo',label:'Hanging logo',note:'Logo shown while scrolling',fallback:'assets/logo/hanging-cat.gif'},{key:'header_gif',label:'Header GIF',note:'Hero animation',fallback:'assets/hero/hero.gif'},{key:'about_gif',label:'About GIF',note:'About section image',fallback:'assets/about/about.gif'}];
  async function loadSiteAssets(){
    const host=$('site-assets-list');host.replaceChildren();
    const {data,error}=await client.from('site_assets').select('asset_key,image_path');
@@ -252,7 +255,9 @@
  async function handleSession(session){
    if(!session){
      loginPanel.hidden=false;adminPanel.hidden=true;checkingUserId='';readyUserId='';sessionCheckStarted=false;
-     message(loginStatus,'Sign in with your email. We’ll send a secure link that returns to Studio.');
+     if(!loginStatus.classList.contains('error')){
+       message(loginStatus,'Sign in with your email. We’ll send a secure link that returns to Studio.');
+     }
      return
    }
    const userId=session.user&&session.user.id;
@@ -261,22 +266,26 @@
    loginPanel.hidden=false;adminPanel.hidden=true;
    message(loginStatus,'Verifying Studio access…');
    try{
-     if(await checkAdmin(session)){
+     const authorized=await checkAdmin(session);
+     if(authorized){
        readyUserId=userId;loginPanel.hidden=true;adminPanel.hidden=false;
      }else{
+       // A completed lookup with no matching row is a real access denial.
+       // Only this case signs the user out.
        loginPanel.hidden=false;adminPanel.hidden=true;
-       const deniedMessage=loginStatus.textContent;
+       const deniedMessage=loginStatus.textContent||'This email is not authorized for Awatubby Studio.';
        await client.auth.signOut({scope:'local'});
-       message(loginStatus,deniedMessage||'This email is not authorized for Awatubby Studio.','error');
+       message(loginStatus,deniedMessage,'error');
      }
    }catch(err){
-     console.error('Studio session handling failed:',err);
+     // Network/RLS/query errors are not proof that the user is unauthorized.
+     // Keep the authenticated session so the admin check can be retried.
+     console.error('Studio access verification failed; session retained:',err);
      loginPanel.hidden=false;adminPanel.hidden=true;
-     await client.auth.signOut({scope:'local'});
-     message(loginStatus,'Could not verify Studio access. Refresh and try again.','error');
+     message(loginStatus,'Could not verify Studio access right now. Your sign-in is kept; refresh to retry. '+(err.message||''),'error');
    }finally{checkingUserId=''}
  }
- // Register first, then restore the session. The extra restore catches Safari
+ // Register first, then restore the session. // Register first, then restore the session. The extra restore catches Safari
  // returning from an email link after the initial auth event has already fired.
  client.auth.onAuthStateChange((event,session)=>{
    if(session&&['INITIAL_SESSION','SIGNED_IN','TOKEN_REFRESHED','USER_UPDATED'].includes(event)){
