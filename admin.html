@@ -29,7 +29,7 @@
  }
  const supabaseUrl='https://ytwskhihsglneebiqnql.supabase.co';
  const supabaseKey='sb_publishable_2cFsK5dNf9WNBAuPxWpvfw_UuFRjQj-';
- window.studioSupabaseClient=window.supabase.createClient(supabaseUrl,supabaseKey);
+ window.studioSupabaseClient=window.supabase.createClient(supabaseUrl,supabaseKey,{auth:{flowType:'pkce'}});
  form.addEventListener('submit',async function(event){
    event.preventDefault();
    const email=emailInput.value.trim().toLowerCase();
@@ -81,7 +81,7 @@
    $('login-button').disabled=true;
    return;
  }
- const client=window.studioSupabaseClient||window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+ const client=window.studioSupabaseClient||window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{flowType:'pkce'}});
 
  const loginPanel=$('login-panel'),adminPanel=$('admin-panel'),loginStatus=$('login-status'),adminStatus=$('admin-status');
  let items=[],adminEmail='';
