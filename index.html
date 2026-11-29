@@ -170,6 +170,14 @@ header .brand-mark.is-hanging .brand-hanging{opacity:1!important;transform:trans
 .project.live-project{cursor:default}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+window.awatubbySupabase=window.supabase.createClient('https://ytwskhihsglneebiqnql.supabase.co','sb_publishable_2cFsK5dNf9WNBAuPxWpvfw_UuFRjQj-',{auth:{flowType:'pkce',detectSessionInUrl:true}});
+window.awatubbySupabase.auth.onAuthStateChange((event,session)=>{
+ if(session&&new URLSearchParams(window.location.search).has('code')&&(event==='SIGNED_IN'||event==='INITIAL_SESSION')){
+  window.location.replace('./admin.html');
+ }
+});
+</script>
 </head>
 <body>
 <div class="top-note">A little collection of things made with care ✿</div>
@@ -265,7 +273,7 @@ if(brandMark&&hangingLogo){
 
 // Load the saved theme palette from Studio.
 (async()=>{
- const themeClient=window.supabase.createClient('https://ytwskhihsglneebiqnql.supabase.co','sb_publishable_2cFsK5dNf9WNBAuPxWpvfw_UuFRjQj-');
+ const themeClient=window.awatubbySupabase;
  try{
   const {data,error}=await themeClient.from('site_theme').select('page_bg,header_bg,card_bg,text_color,accent_color,muted_color,border_color').eq('id','default').maybeSingle();
   if(error||!data)return;
@@ -276,13 +284,13 @@ if(brandMark&&hangingLogo){
 
 // Load replaceable site images from the admin panel; keep local defaults if none are set.
 (async()=>{
- const assetClient=window.supabase.createClient('https://ytwskhihsglneebiqnql.supabase.co','sb_publishable_2cFsK5dNf9WNBAuPxWpvfw_UuFRjQj-');
+ const assetClient=window.awatubbySupabase;
  try{const {data,error}=await assetClient.from('site_assets').select('asset_key,image_path');if(error||!data)return;const urlFor=path=>assetClient.storage.from('portfolio-artwork').getPublicUrl(path).data.publicUrl;data.forEach(asset=>{const img=document.querySelector('[data-site-asset="'+asset.asset_key+'"]');if(img)img.src=urlFor(asset.image_path)})}catch(e){console.warn('Could not load site images:',e)}
 })();
 
 // Load published artwork from Supabase; keep the original sample gallery if no published items exist.
 (async()=>{
- const galleryClient=window.supabase.createClient('https://ytwskhihsglneebiqnql.supabase.co','sb_publishable_2cFsK5dNf9WNBAuPxWpvfw_UuFRjQj-');
+ const galleryClient=window.awatubbySupabase;
  const grid=document.getElementById('project-grid');
  const colorMap={web:'pink',design:'lilac',play:'mint'};
  const mediaUrl=path=>galleryClient.storage.from('portfolio-artwork').getPublicUrl(path).data.publicUrl;
