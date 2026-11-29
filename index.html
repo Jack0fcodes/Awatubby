@@ -171,14 +171,15 @@ header .brand-mark.is-hanging .brand-hanging{opacity:1!important;transform:trans
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
-// Capture the callback URL before Supabase consumes/removes the PKCE code.
-const studioCallbackAtLoad=new URLSearchParams(window.location.search).has('code');
-window.awatubbySupabase=window.supabase.createClient('https://ytwskhihsglneebiqnql.supabase.co','sb_publishable_2cFsK5dNf9WNBAuPxWpvfw_UuFRjQj-',{auth:{flowType:'pkce',detectSessionInUrl:true}});
-window.awatubbySupabase.auth.onAuthStateChange((event,session)=>{
- if(studioCallbackAtLoad&&session&&(event==='SIGNED_IN'||event==='INITIAL_SESSION')){
-  setTimeout(()=>window.location.replace('./admin.html'),0);
- }
-});
+// Handle a magic-link PKCE callback explicitly before the page's other scripts run.
+const studioCallbackCode=new URLSearchParams(window.location.search).get('code');
+window.awatubbySupabase=window.supabase.createClient('https://ytwskhihsglneebiqnql.supabase.co','sb_publishable_2cFsK5dNf9WNBAuPxWpvfw_UuFRjQj-',{auth:{flowType:'pkce',detectSessionInUrl:false}});
+if(studioCallbackCode){
+ window.awatubbySupabase.auth.exchangeCodeForSession(studioCallbackCode).then(({data,error})=>{
+  if(error){console.error('Studio callback exchange failed:',error);return}
+  if(data.session)window.location.replace('./admin.html');
+ }).catch(error=>console.error('Studio callback error:',error));
+}
 </script>
 </head>
 <body>
