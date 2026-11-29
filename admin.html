@@ -236,10 +236,15 @@
  function readThemeFields(){return {...themeValues}}
  async function loadTheme(){const {data,error}=await client.from('site_theme').select('*').eq('id','default').maybeSingle();if(error){message(adminStatus,'Could not load theme: '+error.message,'error');return}setThemeFields({...defaultTheme,...(data||{})})}
  const hexPopup=$('theme-hex-popup'),hexInput=$('theme-hex-input');
- // Keep the popup at document level so fixed positioning uses the viewport, not a transformed Studio panel.
+ // Keep the popup at document level and position it inside the visible viewport, including when iPad's keyboard resizes it.
  document.body.append(hexPopup);
- function closeHexPopup(){hexPopup.hidden=true;activeThemeKey=''}
- $('theme-fields').querySelectorAll('[data-theme]').forEach(swatch=>swatch.addEventListener('click',()=>{activeThemeKey=swatch.dataset.theme;hexInput.value=(themeValues[activeThemeKey]||defaultTheme[activeThemeKey]).toUpperCase();hexPopup.hidden=false;const rect=swatch.getBoundingClientRect(),popupWidth=hexPopup.getBoundingClientRect().width,popupHeight=hexPopup.getBoundingClientRect().height;let left=Math.max(12,Math.min(rect.left,window.innerWidth-popupWidth-12));let top=rect.bottom+8;if(top+popupHeight>window.innerHeight-12)top=Math.max(12,rect.top-popupHeight-8);hexPopup.style.left=left+'px';hexPopup.style.top=top+'px';hexInput.focus();hexInput.select()}));
+ let activeThemeSwatch=null;
+ function positionHexPopup(){if(hexPopup.hidden||!activeThemeSwatch)return;const rect=activeThemeSwatch.getBoundingClientRect(),vv=window.visualViewport;const viewLeft=vv?vv.offsetLeft:0,viewTop=vv?vv.offsetTop:0,viewWidth=vv?vv.width:window.innerWidth,viewHeight=vv?vv.height:window.innerHeight;const popupRect=hexPopup.getBoundingClientRect(),popupWidth=popupRect.width||300,popupHeight=popupRect.height||160,pad=10,gap=8;let left=Math.max(viewLeft+pad,Math.min(rect.left,viewLeft+viewWidth-popupWidth-pad));let top;if(rect.bottom+gap+popupHeight<=viewTop+viewHeight-pad)top=rect.bottom+gap;else if(rect.top-gap-popupHeight>=viewTop+pad)top=rect.top-gap-popupHeight;else top=Math.max(viewTop+pad,Math.min(rect.top,viewTop+viewHeight-popupHeight-pad));top=Math.max(viewTop+pad,Math.min(top,viewTop+viewHeight-popupHeight-pad));hexPopup.style.left=left+'px';hexPopup.style.top=top+'px'}
+ function closeHexPopup(){hexPopup.hidden=true;activeThemeKey='';activeThemeSwatch=null}
+ $('theme-fields').querySelectorAll('[data-theme]').forEach(swatch=>swatch.addEventListener('click',()=>{activeThemeKey=swatch.dataset.theme;activeThemeSwatch=swatch;hexInput.value=(themeValues[activeThemeKey]||defaultTheme[activeThemeKey]).toUpperCase();hexPopup.hidden=false;positionHexPopup();hexInput.focus();hexInput.select();requestAnimationFrame(positionHexPopup)}));
+ window.addEventListener('resize',positionHexPopup);
+ window.addEventListener('scroll',positionHexPopup,true);
+ if(window.visualViewport){window.visualViewport.addEventListener('resize',positionHexPopup);window.visualViewport.addEventListener('scroll',positionHexPopup)}
  $('theme-hex-form').addEventListener('submit',event=>{event.preventDefault();const value=normalizeHex(hexInput.value);if(!value){message(adminStatus,'Enter a valid HEX color such as #E8B7C9 or #ABC.','error');hexInput.focus();return}syncThemeColor(activeThemeKey,value);closeHexPopup();message(adminStatus,'Color updated. Save the theme to publish it.','good')});
  $('theme-hex-cancel').addEventListener('click',closeHexPopup);
  hexPopup.addEventListener('click',event=>{if(event.target===hexPopup)closeHexPopup()});
