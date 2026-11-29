@@ -236,7 +236,7 @@
  async function loadTheme(){const {data,error}=await client.from('site_theme').select('*').eq('id','default').maybeSingle();if(error){message(adminStatus,'Could not load theme: '+error.message,'error');return}setThemeFields({...defaultTheme,...(data||{})})}
  $('theme-fields').querySelectorAll('[data-theme-hex]').forEach(hexInput=>{
    const key=hexInput.dataset.themeHex;
-   hexInput.addEventListener('input',()=>{const value=normalizeHex(hexInput.value);if(value){syncThemeColor(key,value);message(adminStatus,'HEX color updated. Save the theme to publish it.','good')}});
+   hexInput.addEventListener('input',()=>{const value=normalizeHex(hexInput.value);if(value){themeValues[key]=value;const swatch=$('theme-fields').querySelector('[data-theme="'+key+'"]');if(swatch)swatch.style.background=value}});
    hexInput.addEventListener('change',()=>{const value=normalizeHex(hexInput.value);if(!value){hexInput.value=(themeValues[key]||defaultTheme[key]).toUpperCase();message(adminStatus,'Enter a valid HEX color such as #E8B7C9 or #ABC.','error');return}syncThemeColor(key,value);message(adminStatus,'HEX color updated. Save the theme to publish it.','good')});
  });
  $('theme-reset').addEventListener('click',()=>setThemeFields(defaultTheme));
