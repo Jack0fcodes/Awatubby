@@ -14,16 +14,20 @@
 <header class="top"><div class="brand">awatubby </div><a href="./">← View portfolio</a></header>
 <section id="login-panel" class="panel login">
 <h1>Studio login</h1>
-<form id="login-form" onsubmit="event.preventDefault(); return false;"><div class="field"><input id="email" type="email" autocomplete="email" required aria-label="Email address" placeholder="Email address"></div><button class="primary" id="login-button" type="submit">Send sign-in link</button></form>
+<form id="login-form" onsubmit="event.preventDefault(); return false;"><div class="field"><input id="email" type="email" autocomplete="email" required aria-label="Email address" placeholder="Email address"></div><div class="field" id="code-field" hidden><label for="login-code">4-digit sign-in code</label><input id="login-code" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" aria-label="6-digit sign-in code" placeholder="Enter 6-digit code"></div><button class="primary" id="login-button" type="submit">Send code</button><button id="change-email" type="button" style="margin-left:8px" hidden>Change email</button></form>
 <div id="login-status" class="status" role="status">Sign in with your email.</div>
 </section>
 <script>
 (function(){
  const form=document.getElementById('login-form');
  const emailInput=document.getElementById('email');
+ const codeInput=document.getElementById('login-code');
+ const codeField=document.getElementById('code-field');
+ const changeEmailButton=document.getElementById('change-email');
  const button=document.getElementById('login-button');
  const status=document.getElementById('login-status');
- if(!form||!emailInput||!button||!status)return;
+ let codeSent=false;
+ if(!form||!emailInput||!codeInput||!codeField||!changeEmailButton||!button||!status)return;
  if(!window.supabase||typeof window.supabase.createClient!=='function'){
    status.className='status error';status.textContent='Sign-in service did not load. Refresh and try again.';button.disabled=true;return;
  }
@@ -34,17 +38,36 @@
    event.preventDefault();
    const email=emailInput.value.trim().toLowerCase();
    if(!email){status.textContent='Enter your email address.';return}
-   button.disabled=true;status.className='status';status.textContent='Sending sign-in link…';
+   button.disabled=true;status.className='status';status.textContent=codeSent?'Verifying code…':'Sending sign-in code…';
    try{
-     const {error}=await window.studioSupabaseClient.auth.signInWithOtp({
-       email,
-       options:{emailRedirectTo:'https://jack0fcodes.github.io/Awatubby/admin.html'}
-     });
-     if(error)throw error;
-     status.className='status good';status.textContent='Sign-in link sent. Open it in the same browser you used to request it.';
+     if(!codeSent){
+       const {error}=await window.studioSupabaseClient.auth.signInWithOtp({
+         email,
+         options:{shouldCreateUser:false}
+       });
+       if(error)throw error;
+       codeSent=true;emailInput.readOnly=true;codeField.hidden=false;codeInput.required=true;
+       changeEmailButton.hidden=false;button.textContent='Verify code';
+       codeInput.focus();
+       status.className='status good';status.textContent='Code sent to your email. Enter the 6-digit code below.';
+     }else{
+       const token=codeInput.value.trim();
+       if(!/^\\d{6}$/.test(token))throw new Error('Enter the 6-digit code from your email.');
+       const {data,error}=await window.studioSupabaseClient.auth.verifyOtp({email,token,type:'email'});
+       if(error)throw error;
+       codeInput.value='';
+       status.className='status good';status.textContent='Code accepted. Checking Studio access…';
+       if(data.session)window.studioSupabaseClient.auth.setSession({access_token:data.session.access_token,refresh_token:data.session.refresh_token});
+     }
    }catch(error){
-     status.className='status error';status.textContent=error.message||'Could not send sign-in link.';
+     status.className='status error';status.textContent=error.message||'Could not complete sign-in.';
    }finally{button.disabled=false}
+ });
+ changeEmailButton.addEventListener('click',()=>{
+   codeSent=false;emailInput.readOnly=false;codeInput.value='';codeInput.required=false;codeField.hidden=true;
+   changeEmailButton.hidden=true;button.textContent='Send code';
+   status.className='status';status.textContent='Enter your email to request a new code.';
+   emailInput.focus();
  });
 })();
 </script>
