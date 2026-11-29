@@ -96,9 +96,11 @@
  async function checkAdmin(session){
    loginPanel.hidden=true;adminPanel.hidden=false;
    const email=session.user.email||'';
+   if(!email){message(adminStatus,'Signed in, but Supabase did not return an email for this session.','error');return false}
    const {data,error}=await client.from('gallery_admins').select('email').eq('email',email.toLowerCase()).maybeSingle();
-   if(error||!data){adminPanel.hidden=true;loginPanel.hidden=false;message(loginStatus,error?'Could not verify admin access.':'This email is not on the gallery admin list. Ask the site owner to add it.','error');await client.auth.signOut();return}
-   adminEmail=email;message(adminStatus,'Signed in as '+email,'good');await Promise.all([loadItems(),loadSiteAssets(),loadTheme()]);
+   if(error){console.error('Studio admin lookup failed:',error);message(adminStatus,'Signed in as '+email+', but the admin lookup failed: '+error.message,'error');return false}
+   if(!data){message(adminStatus,'Signed in as '+email+', but this email is not in the Studio admin list.','error');return false}
+   adminEmail=email;message(adminStatus,'Signed in as '+email,'good');await Promise.all([loadItems(),loadSiteAssets(),loadTheme()]);return true;
  }
  const siteAssetDefs=[{key:'logo',label:'Logo',note:'Header logo',fallback:'assets/logo/logo.gif'},{key:'hanging_logo',label:'Hanging logo',note:'Logo shown while scrolling',fallback:'assets/logo/hanging-cat.gif'},{key:'header_gif',label:'Header GIF',note:'Hero animation',fallback:'assets/hero/hero.gif'},{key:'about_gif',label:'About GIF',note:'About section image',fallback:'assets/about/about.gif'}];
  async function loadSiteAssets(){
@@ -249,8 +251,8 @@
    checkingUserId=userId;sessionCheckStarted=true;
    loginPanel.hidden=true;adminPanel.hidden=false;
    message(adminStatus,'Checking Studio access…');
-   try{await checkAdmin(session);if(!adminPanel.hidden)readyUserId=userId}
-   catch(err){adminPanel.hidden=true;loginPanel.hidden=false;message(loginStatus,'Session received, but Studio could not finish loading: '+(err.message||'Please refresh.'),'error')}
+   try{if(await checkAdmin(session))readyUserId=userId}
+   catch(err){console.error('Studio session handling failed:',err);loginPanel.hidden=true;adminPanel.hidden=false;message(adminStatus,'Signed in, but Studio failed while checking access: '+(err.message||'Please refresh.'),'error')}
    finally{checkingUserId=''}
  }
  // Register first, then restore the session. The extra restore catches Safari
