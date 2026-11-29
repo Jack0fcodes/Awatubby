@@ -32,7 +32,7 @@
  }
  const supabaseUrl='https://ytwskhihsglneebiqnql.supabase.co';
  const supabaseKey='sb_publishable_2cFsK5dNf9WNBAuPxWpvfw_UuFRjQj-';
- window.studioSupabaseClient=window.supabase.createClient(supabaseUrl,supabaseKey,{auth:{flowType:'pkce',detectSessionInUrl:true}});
+ window.studioSupabaseClient=window.supabase.createClient(supabaseUrl,supabaseKey,{auth:{flowType:'pkce',detectSessionInUrl:false}});
  form.addEventListener('submit',async function(event){
    event.preventDefault();
    const email=emailInput.value.trim().toLowerCase();
@@ -86,7 +86,7 @@
    $('login-button').disabled=true;
    return;
  }
- const client=window.studioSupabaseClient||window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{flowType:'pkce',detectSessionInUrl:true}});
+ const client=window.studioSupabaseClient||window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{flowType:'pkce',detectSessionInUrl:false}});
 
  const loginPanel=$('login-panel'),adminPanel=$('admin-panel'),loginStatus=$('login-status'),adminStatus=$('admin-status');
  let items=[],adminEmail='';
@@ -283,17 +283,38 @@
      setTimeout(()=>handleSession(session),0);
    }else if(event==='SIGNED_OUT'){handleSession(null)}
  });
+ let callbackExchangePromise=null;
  async function restoreStudioSession(){
    try{
+     const code=new URLSearchParams(location.search).get('code');
+     if(code){
+       if(!callbackExchangePromise){
+         message(loginStatus,'Completing email sign-in…');
+         callbackExchangePromise=(async()=>{
+           const {data,error}=await client.auth.exchangeCodeForSession(code);
+           if(error)throw error;
+           history.replaceState(history.state,'',location.pathname+(location.hash||''));
+           return data.session;
+         })();
+       }
+       const session=await callbackExchangePromise;
+       if(session)await handleSession(session);
+       else message(loginStatus,'Sign-in callback completed, but no session was returned. Request a fresh link.','error');
+       return;
+     }
      const {data,error}=await client.auth.getSession();if(error)throw error;
      if(data.session)await handleSession(data.session);
-     else if(!sessionCheckStarted){
+     else{
        loginPanel.hidden=false;adminPanel.hidden=true;
-       if(location.hash.includes('access_token')||location.search.includes('code=')){
-         message(loginStatus,'Link opened, but Safari did not restore the sign-in session. Open the newest link in Safari, then refresh this page once.','error');
+       if(location.hash.includes('access_token')){
+         message(loginStatus,'Email link opened, but no session was restored. Open the newest link in the same browser you used to request it.','error');
        }
      }
-   }catch(err){message(loginStatus,err.message||'Could not restore your Studio session.','error')}
+   }catch(err){
+     console.error('Studio sign-in callback/session restore failed:',err);
+     loginPanel.hidden=false;adminPanel.hidden=true;
+     message(loginStatus,'Sign-in callback failed: '+(err.message||'Please request a fresh link.'),'error');
+   }
  }
  restoreStudioSession();
  window.addEventListener('pageshow',()=>{if(!readyUserId&&!checkingUserId)restoreStudioSession()});
