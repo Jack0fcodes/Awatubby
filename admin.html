@@ -113,6 +113,88 @@
    loadItems();loadSiteAssets();loadTheme();
    return true;
  }
+ let checkingUserId='',readyUserId='',sessionCheckStarted=false;
+ async function handleSession(session){
+   if(!session){
+     loginPanel.hidden=false;adminPanel.hidden=true;checkingUserId='';readyUserId='';sessionCheckStarted=false;
+     if(!loginStatus.classList.contains('error')){
+       message(loginStatus,'Sign in with your email. We’ll send a secure link that returns to Studio.');
+     }
+     return
+   }
+   const userId=session.user&&session.user.id;
+   if(!userId||userId===checkingUserId||userId===readyUserId)return;
+   checkingUserId=userId;sessionCheckStarted=true;
+   loginPanel.hidden=false;adminPanel.hidden=true;
+   message(loginStatus,'Verifying Studio access…');
+   try{
+     const authorized=await checkAdmin(session);
+     if(authorized){
+       readyUserId=userId;loginPanel.hidden=true;adminPanel.hidden=false;
+     }else{
+       // A completed lookup with no matching row is a real access denial.
+       // Only this case signs the user out.
+       loginPanel.hidden=false;adminPanel.hidden=true;
+       const deniedMessage=loginStatus.textContent||'This email is not authorized for Awatubby Studio.';
+       await client.auth.signOut({scope:'local'});
+       message(loginStatus,deniedMessage,'error');
+     }
+   }catch(err){
+     // Network/RLS/query errors are not proof that the user is unauthorized.
+     // Keep the authenticated session so the admin check can be retried.
+     console.error('Studio access verification failed; session retained:',err);
+     loginPanel.hidden=false;adminPanel.hidden=true;
+     message(loginStatus,'Could not verify Studio access right now. Your sign-in is kept; refresh to retry. '+(err.message||''),'error');
+   }finally{checkingUserId=''}
+ }
+ // Register first, then restore the session. During a magic-link callback,
+ // Supabase may emit INITIAL_SESSION with no session before the PKCE exchange
+ // finishes. Do not let that initial empty event reset the callback status.
+ let callbackExchangePromise=null;
+ const hasAuthCallbackCode=Boolean(new URLSearchParams(location.search).get('code'));
+ client.auth.onAuthStateChange((event,session)=>{
+   // The callback exchange owns this login attempt. Ignore its auth events;
+   // restoreStudioSession will pass the returned session to handleSession.
+   if(hasAuthCallbackCode&&callbackExchangePromise)return;
+   if(event==='INITIAL_SESSION'&&!session&&hasAuthCallbackCode)return;
+   if(session&&['INITIAL_SESSION','SIGNED_IN','TOKEN_REFRESHED','USER_UPDATED'].includes(event)){
+     setTimeout(()=>handleSession(session),0);
+   }else if(event==='SIGNED_OUT'){handleSession(null)}
+ });
+ async function restoreStudioSession(){
+   try{
+     const code=new URLSearchParams(location.search).get('code');
+     if(code){
+       if(!callbackExchangePromise){
+         message(loginStatus,'Completing email sign-in…');
+         callbackExchangePromise=(async()=>{
+           const {data,error}=await client.auth.exchangeCodeForSession(code);
+           if(error)throw error;
+           history.replaceState(history.state,'',location.pathname+(location.hash||''));
+           return data.session;
+         })();
+       }
+       const session=await callbackExchangePromise;
+       if(session)await handleSession(session);
+       else message(loginStatus,'Sign-in callback completed, but no session was returned. Request a fresh link.','error');
+       return;
+     }
+     const {data,error}=await client.auth.getSession();if(error)throw error;
+     if(data.session)await handleSession(data.session);
+     else{
+       loginPanel.hidden=false;adminPanel.hidden=true;
+       if(location.hash.includes('access_token')){
+         message(loginStatus,'Email link opened, but no session was restored. Open the newest link in the same browser you used to request it.','error');
+       }
+     }
+   }catch(err){
+     console.error('Studio sign-in callback/session restore failed:',err);
+     loginPanel.hidden=false;adminPanel.hidden=true;
+     message(loginStatus,'Sign-in callback failed: '+(err.message||'Please request a fresh link.'),'error');
+   }
+ }
+ restoreStudioSession();
+ window.addEventListener('pageshow',()=>{if(!readyUserId&&!checkingUserId)restoreStudioSession()});
  const siteAssetDefs=[{key:'logo',label:'Logo',note:'Header logo',fallback:'assets/logo/logo.gif'},{key:'hanging_logo',label:'Hanging logo',note:'Logo shown while scrolling',fallback:'assets/logo/hanging-cat.gif'},{key:'header_gif',label:'Header GIF',note:'Hero animation',fallback:'assets/hero/hero.gif'},{key:'about_gif',label:'About GIF',note:'About section image',fallback:'assets/about/about.gif'}];
  async function loadSiteAssets(){
    const host=$('site-assets-list');host.replaceChildren();
@@ -254,85 +336,7 @@
  $('refresh').addEventListener('click',loadItems);
  $('signout').addEventListener('click',async()=>{await client.auth.signOut();location.reload()});
 
- let checkingUserId='',readyUserId='',sessionCheckStarted=false;
- async function handleSession(session){
-   if(!session){
-     loginPanel.hidden=false;adminPanel.hidden=true;checkingUserId='';readyUserId='';sessionCheckStarted=false;
-     if(!loginStatus.classList.contains('error')){
-       message(loginStatus,'Sign in with your email. We’ll send a secure link that returns to Studio.');
-     }
-     return
-   }
-   const userId=session.user&&session.user.id;
-   if(!userId||userId===checkingUserId||userId===readyUserId)return;
-   checkingUserId=userId;sessionCheckStarted=true;
-   loginPanel.hidden=false;adminPanel.hidden=true;
-   message(loginStatus,'Verifying Studio access…');
-   try{
-     const authorized=await checkAdmin(session);
-     if(authorized){
-       readyUserId=userId;loginPanel.hidden=true;adminPanel.hidden=false;
-     }else{
-       // A completed lookup with no matching row is a real access denial.
-       // Only this case signs the user out.
-       loginPanel.hidden=false;adminPanel.hidden=true;
-       const deniedMessage=loginStatus.textContent||'This email is not authorized for Awatubby Studio.';
-       await client.auth.signOut({scope:'local'});
-       message(loginStatus,deniedMessage,'error');
-     }
-   }catch(err){
-     // Network/RLS/query errors are not proof that the user is unauthorized.
-     // Keep the authenticated session so the admin check can be retried.
-     console.error('Studio access verification failed; session retained:',err);
-     loginPanel.hidden=false;adminPanel.hidden=true;
-     message(loginStatus,'Could not verify Studio access right now. Your sign-in is kept; refresh to retry. '+(err.message||''),'error');
-   }finally{checkingUserId=''}
- }
- // Register first, then restore the session. During a magic-link callback,
- // Supabase may emit INITIAL_SESSION with no session before the PKCE exchange
- // finishes. Do not let that initial empty event reset the callback status.
- let callbackExchangePromise=null;
- const hasAuthCallbackCode=Boolean(new URLSearchParams(location.search).get('code'));
- client.auth.onAuthStateChange((event,session)=>{
-   if(event==='INITIAL_SESSION'&&!session&&hasAuthCallbackCode)return;
-   if(session&&['INITIAL_SESSION','SIGNED_IN','TOKEN_REFRESHED','USER_UPDATED'].includes(event)){
-     setTimeout(()=>handleSession(session),0);
-   }else if(event==='SIGNED_OUT'){handleSession(null)}
- });
- async function restoreStudioSession(){
-   try{
-     const code=new URLSearchParams(location.search).get('code');
-     if(code){
-       if(!callbackExchangePromise){
-         message(loginStatus,'Completing email sign-in…');
-         callbackExchangePromise=(async()=>{
-           const {data,error}=await client.auth.exchangeCodeForSession(code);
-           if(error)throw error;
-           history.replaceState(history.state,'',location.pathname+(location.hash||''));
-           return data.session;
-         })();
-       }
-       const session=await callbackExchangePromise;
-       if(session)await handleSession(session);
-       else message(loginStatus,'Sign-in callback completed, but no session was returned. Request a fresh link.','error');
-       return;
-     }
-     const {data,error}=await client.auth.getSession();if(error)throw error;
-     if(data.session)await handleSession(data.session);
-     else{
-       loginPanel.hidden=false;adminPanel.hidden=true;
-       if(location.hash.includes('access_token')){
-         message(loginStatus,'Email link opened, but no session was restored. Open the newest link in the same browser you used to request it.','error');
-       }
-     }
-   }catch(err){
-     console.error('Studio sign-in callback/session restore failed:',err);
-     loginPanel.hidden=false;adminPanel.hidden=true;
-     message(loginStatus,'Sign-in callback failed: '+(err.message||'Please request a fresh link.'),'error');
-   }
- }
- restoreStudioSession();
- window.addEventListener('pageshow',()=>{if(!readyUserId&&!checkingUserId)restoreStudioSession()});
+
 })();
 </script>
 </body></html>
