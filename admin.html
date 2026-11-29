@@ -265,13 +265,15 @@
        readyUserId=userId;loginPanel.hidden=true;adminPanel.hidden=false;
      }else{
        loginPanel.hidden=false;adminPanel.hidden=true;
+       const deniedMessage=loginStatus.textContent;
        await client.auth.signOut({scope:'local'});
+       message(loginStatus,deniedMessage||'This email is not authorized for Awatubby Studio.','error');
      }
    }catch(err){
      console.error('Studio session handling failed:',err);
      loginPanel.hidden=false;adminPanel.hidden=true;
-     message(loginStatus,'Could not verify Studio access. Refresh and try again.','error');
      await client.auth.signOut({scope:'local'});
+     message(loginStatus,'Could not verify Studio access. Refresh and try again.','error');
    }finally{checkingUserId=''}
  }
  // Register first, then restore the session. The extra restore catches Safari
