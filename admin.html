@@ -49,7 +49,11 @@
      status.className='status good';
      status.textContent='Sign-in link sent. Open the newest email link in this browser to return directly to Awatubby Studio.';
    }catch(error){
-     status.className='status error';status.textContent=error.message||'Could not send sign-in link.';
+     status.className='status error';
+     const detail=String(error.message||'');
+     status.textContent=/signups not allowed for otp/i.test(detail)
+       ? 'This email is not enabled for Studio sign-in. Use your authorized admin email.'
+       : 'Could not send the sign-in link. Check your email and try again.';
    }finally{button.disabled=false}
  });
 })();
@@ -190,7 +194,11 @@
    }catch(err){
      console.error('Studio sign-in callback/session restore failed:',err);
      loadingPanel.hidden=true;loginPanel.hidden=false;adminPanel.hidden=true;
-     message(loginStatus,'Sign-in callback failed: '+(err.message||'Please request a fresh link.'),'error');
+     const detail=String(err.message||'');
+     const friendly=/code verifier|pkce/i.test(detail)
+       ? 'This sign-in link expired or opened in another browser. Request a new link and open it here.'
+       : 'We could not complete sign-in. Request a new link and try again.';
+     message(loginStatus,friendly,'error');
    }
  }
  restoreStudioSession();
