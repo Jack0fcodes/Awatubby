@@ -17,9 +17,9 @@
 <h1>Studio login</h1>
 <form id="login-form" onsubmit="event.preventDefault(); return false;">
 <div class="field"><input id="email" type="email" autocomplete="email" required aria-label="Email address" placeholder="Email address"></div>
-<button class="primary" id="login-button" type="submit">Send sign-in link</button>
+<button class="primary" id="login-button" type="submit">Send link</button>
 </form>
-<div id="login-status" class="status" role="status">Sign in with your email. We'll send you a secure link that returns to Studio.</div>
+<div id="login-status" class="status" role="status">Admin access · Sign in by email link</div>
 </section>
 <script>
 (function(){
@@ -47,13 +47,13 @@
      });
      if(error)throw error;
      status.className='status good';
-     status.textContent='Sign-in link sent. Open the newest email link in this browser to return directly to Awatubby Studio.';
+     status.textContent='Link sent · Open it in this browser';
    }catch(error){
      status.className='status error';
      const detail=String(error.message||'');
      status.textContent=/signups not allowed for otp/i.test(detail)
-       ? 'This email is not enabled for Studio sign-in. Use your authorized admin email.'
-       : 'Could not send the sign-in link. Check your email and try again.';
+       ? 'Admin email only'
+       : 'Link not sent · Check your email and try again';
    }finally{button.disabled=false}
  });
 })();
@@ -196,8 +196,8 @@
      loadingPanel.hidden=true;loginPanel.hidden=false;adminPanel.hidden=true;
      const detail=String(err.message||'');
      const friendly=/code verifier|pkce/i.test(detail)
-       ? 'This sign-in link expired or opened in another browser. Request a new link and open it here.'
-       : 'We could not complete sign-in. Request a new link and try again.';
+       ? 'Link expired or opened elsewhere · Request a new link here'
+       : 'Sign-in failed · Request a new link';
      message(loginStatus,friendly,'error');
    }
  }
