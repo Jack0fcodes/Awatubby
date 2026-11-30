@@ -164,6 +164,8 @@ header .brand-mark.is-hanging{overflow:visible!important;clip-path:none!importan
 header .brand-mark.is-hanging .logo-normal{opacity:0!important}
 header .brand-mark.is-hanging .brand-hanging{opacity:1!important;transform:translateX(-50%) translateY(0)!important;width:94px!important;height:174px!important;clip-path:none!important;border-radius:0!important;object-fit:contain!important;object-position:top center!important}
 @media(max-width:540px){header .brand-mark.is-hanging .brand-hanging{width:78px!important;height:145px!important;top:0!important}}
+/* Prevent local fallback GIFs/images from flashing before Supabase overrides load. */
+[data-site-asset]{visibility:hidden}
 /* Supabase-managed gallery artwork */
 .live-art-media{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:1}
 .live-art-media.contain{object-fit:contain;padding:8px}
@@ -278,12 +280,34 @@ if(brandMark&&hangingLogo){
  }catch(e){console.warn('Could not load theme palette:',e)}
 })();
 
-// Load replaceable site images from the admin panel; keep local defaults if none are set.
-(async()=>{
- const assetClient=window.awatubbySupabase;
- try{const {data,error}=await assetClient.from('site_assets').select('asset_key,image_path');if(error||!data)return;const urlFor=path=>assetClient.storage.from('portfolio-artwork').getPublicUrl(path).data.publicUrl;data.forEach(asset=>{const img=document.querySelector('[data-site-asset="'+asset.asset_key+'"]');if(img)img.src=urlFor(asset.image_path)})}catch(e){console.warn('Could not load site images:',e)}
+// Load replaceable site images without flashing the bundled fallback GIF first.
+(()=>{
+ const images=[...document.querySelectorAll('[data-site-asset]')];
+ const fallback=new Map(images.map(img=>[img,img.getAttribute('src')||'']));
+ const reveal=img=>{img.style.visibility='visible'};
+ const revealAll=()=>images.forEach(reveal);
+ (async()=>{
+  const assetClient=window.awatubbySupabase;
+  try{
+   const {data,error}=await assetClient.from('site_assets').select('asset_key,image_path');
+   if(error||!data){revealAll();return}
+   const assets=new Map(data.map(asset=>[asset.asset_key,asset.image_path]));
+   images.forEach(img=>{
+    const path=assets.get(img.dataset.siteAsset);
+    if(!path){reveal(img);return}
+    const url=assetClient.storage.from('portfolio-artwork').getPublicUrl(path).data.publicUrl;
+    if(!url){reveal(img);return}
+    img.addEventListener('load',()=>reveal(img),{once:true});
+    img.addEventListener('error',()=>{
+     const old=fallback.get(img);
+     if(old&&img.src!==old){img.src=old;img.addEventListener('load',()=>reveal(img),{once:true});img.addEventListener('error',()=>reveal(img),{once:true})}
+     else reveal(img);
+    },{once:true});
+    img.src=url;
+   });
+  }catch(e){console.warn('Could not load site images:',e);revealAll()}
+ })();
 })();
-
 // Load published artwork from Supabase; keep the original sample gallery if no published items exist.
 (async()=>{
  const galleryClient=window.awatubbySupabase;
