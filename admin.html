@@ -12,7 +12,8 @@
 <body>
 <div class="shell">
 <header class="top"><div class="brand">awatubby </div><a href="./">← View portfolio</a></header>
-<section id="login-panel" class="panel login">
+<section id="studio-loading" class="panel login"><h1>Awatubby Studio</h1><div class="status" role="status">Restoring your session…</div></section>
+<section id="login-panel" class="panel login" hidden>
 <h1>Studio login</h1>
 <form id="login-form" onsubmit="event.preventDefault(); return false;">
 <div class="field"><input id="email" type="email" autocomplete="email" required aria-label="Email address" placeholder="Email address"></div>
@@ -88,7 +89,7 @@
  }
  const client=window.studioSupabaseClient||window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{flowType:'pkce',detectSessionInUrl:false}});
 
- const loginPanel=$('login-panel'),adminPanel=$('admin-panel'),loginStatus=$('login-status'),adminStatus=$('admin-status');
+ const loadingPanel=$('studio-loading'),loginPanel=$('login-panel'),adminPanel=$('admin-panel'),loginStatus=$('login-status'),adminStatus=$('admin-status');
  let items=[],adminEmail='';
  function message(el,text,type=''){el.textContent=text;el.className='status'+(type?' '+type:'')}
  function safeText(el,text){el.textContent=text||''}
@@ -116,7 +117,7 @@
  let checkingUserId='',readyUserId='',sessionCheckStarted=false;
  async function handleSession(session){
    if(!session){
-     loginPanel.hidden=false;adminPanel.hidden=true;checkingUserId='';readyUserId='';sessionCheckStarted=false;
+     loadingPanel.hidden=true;loginPanel.hidden=false;adminPanel.hidden=true;checkingUserId='';readyUserId='';sessionCheckStarted=false;
      if(!loginStatus.classList.contains('error')){
        message(loginStatus,'Sign in with your email. We’ll send a secure link that returns to Studio.');
      }
@@ -125,16 +126,15 @@
    const userId=session.user&&session.user.id;
    if(!userId||userId===checkingUserId||userId===readyUserId)return;
    checkingUserId=userId;sessionCheckStarted=true;
-   loginPanel.hidden=false;adminPanel.hidden=true;
-   message(loginStatus,'Verifying Studio access…');
+   loadingPanel.hidden=false;loginPanel.hidden=true;adminPanel.hidden=true;
    try{
      const authorized=await checkAdmin(session);
      if(authorized){
-       readyUserId=userId;loginPanel.hidden=true;adminPanel.hidden=false;
+       readyUserId=userId;loadingPanel.hidden=true;loginPanel.hidden=true;adminPanel.hidden=false;
      }else{
        // A completed lookup with no matching row is a real access denial.
        // Only this case signs the user out.
-       loginPanel.hidden=false;adminPanel.hidden=true;
+       loadingPanel.hidden=true;loginPanel.hidden=false;adminPanel.hidden=true;
        const deniedMessage=loginStatus.textContent||'This email is not authorized for Awatubby Studio.';
        await client.auth.signOut({scope:'local'});
        message(loginStatus,deniedMessage,'error');
@@ -143,7 +143,7 @@
      // Network/RLS/query errors are not proof that the user is unauthorized.
      // Keep the authenticated session so the admin check can be retried.
      console.error('Studio access verification failed; session retained:',err);
-     loginPanel.hidden=false;adminPanel.hidden=true;
+     loadingPanel.hidden=true;loginPanel.hidden=false;adminPanel.hidden=true;
      message(loginStatus,'Could not verify Studio access right now. Your sign-in is kept; refresh to retry. '+(err.message||''),'error');
    }finally{checkingUserId=''}
  }
@@ -165,8 +165,8 @@
    try{
      const code=new URLSearchParams(location.search).get('code');
      if(code){
+       loadingPanel.hidden=false;loginPanel.hidden=true;adminPanel.hidden=true;
        if(!callbackExchangePromise){
-         message(loginStatus,'Completing email sign-in…');
          callbackExchangePromise=(async()=>{
            const {data,error}=await client.auth.exchangeCodeForSession(code);
            if(error)throw error;
@@ -182,14 +182,14 @@
      const {data,error}=await client.auth.getSession();if(error)throw error;
      if(data.session)await handleSession(data.session);
      else{
-       loginPanel.hidden=false;adminPanel.hidden=true;
+       loadingPanel.hidden=true;loginPanel.hidden=false;adminPanel.hidden=true;
        if(location.hash.includes('access_token')){
          message(loginStatus,'Email link opened, but no session was restored. Open the newest link in the same browser you used to request it.','error');
        }
      }
    }catch(err){
      console.error('Studio sign-in callback/session restore failed:',err);
-     loginPanel.hidden=false;adminPanel.hidden=true;
+     loadingPanel.hidden=true;loginPanel.hidden=false;adminPanel.hidden=true;
      message(loginStatus,'Sign-in callback failed: '+(err.message||'Please request a fresh link.'),'error');
    }
  }
