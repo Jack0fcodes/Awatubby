@@ -51,9 +51,12 @@
    }catch(error){
      status.className='status error';
      const detail=String(error.message||'');
+     const code=String(error.code||error.error_code||'');
      status.textContent=/signups not allowed for otp/i.test(detail)
        ? 'Admin email only'
-       : 'Link not sent · Check your email and try again';
+       : (/email rate limit|rate limit exceeded|too many requests|over_email_send_rate_limit/i.test(detail+' '+code)||Number(error.status)===429)
+         ? 'Email limit reached · Try again later'
+         : 'Link not sent · Check your email and try again';
    }finally{button.disabled=false}
  });
 })();
