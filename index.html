@@ -135,10 +135,12 @@ header .brand>.brand-mark{display:block!important;width:58px!important;height:58
 .work{padding-top:38px!important}
 @media(max-width:540px){.hero{padding-bottom:36px!important}.work{padding-top:30px!important}}
 
-/* Balance the navbar-to-hero and hero-to-gallery spacing */
-.hero{padding-top:96px!important;padding-bottom:18px!important}
-.work{padding-top:10px!important}
-@media(max-width:540px){.hero{padding-top:62px!important;padding-bottom:22px!important}.work{padding-top:8px!important}}
+/* Tighten the intro spacing from the navbar through the gallery */
+.hero{padding-top:64px!important;padding-bottom:8px!important}
+.hero-art{min-height:320px!important}
+.work{padding-top:0!important}
+@media(max-width:800px){.hero-art{min-height:300px!important}}
+@media(max-width:540px){.hero{padding-top:42px!important;padding-bottom:12px!important}.hero-art{min-height:280px!important}.work{padding-top:0!important}}
 
 /* Correctly center the gallery in mobile and portrait layouts */
 @media(max-width:800px){
