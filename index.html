@@ -67,6 +67,21 @@ footer{border-top:1px solid var(--line);padding:22px 24px;color:#9b8994;font-siz
 @media(max-width:800px){#project-grid{columns:2}}
 @media(max-width:540px){#project-grid{column-gap:6px}#project-grid>.project{margin-bottom:6px}}
 
+
+/* Artwork lightbox */
+.artwork-lightbox{position:fixed;inset:0;z-index:1000;display:grid;place-items:center;padding:28px;background:rgba(42,32,40,.82);backdrop-filter:blur(8px);opacity:0;visibility:hidden;transition:opacity .18s ease,visibility .18s ease}
+.artwork-lightbox.is-open{opacity:1;visibility:visible}
+.artwork-lightbox-stage{width:100%;height:100%;display:grid;place-items:center;min-width:0;min-height:0}
+.artwork-lightbox-media{display:block;max-width:min(92vw,1200px);max-height:88vh;width:auto;height:auto;object-fit:contain;border-radius:12px;box-shadow:0 18px 60px rgba(0,0,0,.22)}
+.artwork-lightbox video.artwork-lightbox-media{width:auto;height:auto;max-width:92vw;max-height:88vh}
+.artwork-lightbox-close{position:absolute;top:calc(18px + env(safe-area-inset-top));right:calc(18px + env(safe-area-inset-right));width:44px;height:44px;border:1px solid rgba(255,255,255,.3);border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.14);color:#fff;cursor:pointer;backdrop-filter:blur(8px);transition:background .15s,transform .15s}
+.artwork-lightbox-close:hover{background:rgba(255,255,255,.28);transform:scale(1.05)}
+.artwork-lightbox-close svg{width:20px;height:20px;display:block}
+#project-grid .live-project{cursor:zoom-in}
+body.lightbox-open{overflow:hidden}
+@media(max-width:540px){.artwork-lightbox{padding:14px}.artwork-lightbox-media{max-width:94vw;max-height:86vh;border-radius:8px}.artwork-lightbox-close{top:calc(12px + env(safe-area-inset-top));right:calc(12px + env(safe-area-inset-right));width:40px;height:40px}}
+@media(prefers-reduced-motion:reduce){.artwork-lightbox{transition:none}}
+
 /* White spacing between gallery tiles */
 .grid{gap:8px;background:#fff;border:0;padding:8px}
 .project{border:0;background:#fff}
@@ -240,6 +255,12 @@ window.awatubbySupabase=window.supabase.createClient('https://ytwskhihsglneebiqn
 <a class="social-icon" href="https://www.facebook.com/yourpage" target="_blank" rel="noopener noreferrer" aria-label="Facebook" title="Facebook"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M13.5 21v-8h2.7l.4-3.1h-3.1v-2c0-.9.3-1.5 1.6-1.5h1.7V3.6c-.3 0-1.3-.1-2.5-.1-2.5 0-4.2 1.5-4.2 4.3v2.1H7.3V13h2.8v8h3.4Z"/></svg></a>
 </div></div></div></section>
 </main>
+<div class="artwork-lightbox" id="artwork-lightbox" role="dialog" aria-modal="true" aria-label="Artwork preview" aria-hidden="true">
+<button class="artwork-lightbox-close" type="button" aria-label="Close artwork preview" title="Close">
+<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+</button>
+<div class="artwork-lightbox-stage"></div>
+</div>
 <footer><div class="footer-inner"><span>© <span id="year"></span> <b>awatabby</b></span><span>Back to top <a href="#home" style="color:#b77e99;font-weight:900">↑</a></span></div></footer>
 <script>
 document.getElementById('year').textContent=new Date().getFullYear();
@@ -355,6 +376,51 @@ if(brandMark&&hangingLogo){
   }));
  }catch(e){console.warn('Could not load published gallery items:',e)}
 })();
+
+// Open published artwork in a centered, closable lightbox.
+(()=>{
+ const grid=document.getElementById('project-grid');
+ const lightbox=document.getElementById('artwork-lightbox');
+ const stage=lightbox?.querySelector('.artwork-lightbox-stage');
+ const closeButton=lightbox?.querySelector('.artwork-lightbox-close');
+ if(!grid||!lightbox||!stage||!closeButton)return;
+ let previousFocus=null;
+ const close=()=>{
+  if(!lightbox.classList.contains('is-open'))return;
+  lightbox.classList.remove('is-open');
+  lightbox.setAttribute('aria-hidden','true');
+  document.body.classList.remove('lightbox-open');
+  stage.replaceChildren();
+  if(previousFocus&&typeof previousFocus.focus==='function')previousFocus.focus();
+ };
+ const open=source=>{
+  const media=source.cloneNode(true);
+  media.className='artwork-lightbox-media';
+  media.removeAttribute('loading');
+  media.removeAttribute('width');
+  media.removeAttribute('height');
+  if(media.tagName==='VIDEO'){media.controls=true;media.autoplay=false;media.muted=false;media.loop=false;media.playsInline=true}
+  stage.replaceChildren(media);
+  previousFocus=document.activeElement;
+  lightbox.classList.add('is-open');
+  lightbox.setAttribute('aria-hidden','false');
+  document.body.classList.add('lightbox-open');
+  closeButton.focus();
+ };
+ grid.addEventListener('click',event=>{
+  const media=event.target.closest('.live-art-media');
+  if(!media||!grid.contains(media))return;
+  event.preventDefault();
+  open(media);
+ });
+ closeButton.addEventListener('click',close);
+ lightbox.addEventListener('click',event=>{if(event.target===lightbox)close()});
+ document.addEventListener('keydown',event=>{
+  if(!lightbox.classList.contains('is-open'))return;
+  if(event.key==='Escape'){event.preventDefault();close()}
+ });
+})();
+
 </script>
 
 </body>
