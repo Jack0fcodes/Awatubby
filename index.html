@@ -10,6 +10,9 @@
 :root{--cream:#fff8f3;--header-bg:#f5dce5;--paper:#fffdfb;--ink:#51434b;--muted:#907f89;--pink:#e8b7c9;--rose:#e8b7c9;--lilac:#dcd4f4;--mint:#d5e9df;--butter:#f6e6ad;--line:#f0e4e7;--shadow:0 14px 36px rgba(121,87,105,.10);}
 *{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:var(--cream);color:var(--ink);font-family:ui-rounded,"SF Pro Rounded","Nunito",system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;line-height:1.55}a{color:inherit;text-decoration:none}button{font:inherit;color:inherit;cursor:pointer}
 a,button{-webkit-tap-highlight-color:transparent}
+.nav-links a:not(.nav-cta):focus,.nav-links a:not(.nav-cta):active{background:transparent!important;box-shadow:none!important;border-radius:0}
+.nav-links a.nav-cta:focus,.nav-links a.nav-cta:active{background:#fff!important;box-shadow:0 3px 0 #f0e3e8!important}
+.nav-links a:focus:not(:focus-visible){outline:none;background-color:transparent}
 .nav-links a:focus:not(:focus-visible){outline:none}
 .nav-links a:focus-visible{outline:2px solid var(--accent_color, #c88da8);outline-offset:4px;border-radius:8px}
 .top-note{display:none!important}
