@@ -54,6 +54,19 @@ footer{border-top:1px solid var(--line);padding:22px 24px;color:#9b8994;font-siz
 .project{padding:0}
 .cover{aspect-ratio:1/1;height:auto}
 
+
+/* Masonry gallery: keep each artwork's original aspect ratio */
+#project-grid{display:block!important;columns:3;column-gap:8px;border:0;background:transparent;padding:0}
+#project-grid>.project{display:inline-block!important;width:100%;break-inside:avoid;vertical-align:top;margin:0 0 8px;padding:0;border:0;background:#fff}
+#project-grid>.project[hidden]{display:none!important}
+#project-grid .cover{display:block;aspect-ratio:auto!important;height:auto!important;overflow:hidden;background:#fff}
+#project-grid .live-art-media{position:static!important;display:block;width:100%;height:auto!important;max-width:100%;object-fit:contain!important;padding:0!important}
+#project-grid .live-project .cover{background:#fff}
+#project-grid .instagram-project{width:100%}
+#project-grid .instagram-project .insta-cover{aspect-ratio:1/1}
+@media(max-width:800px){#project-grid{columns:2}}
+@media(max-width:540px){#project-grid{column-gap:6px}#project-grid>.project{margin-bottom:6px}}
+
 /* White spacing between gallery tiles */
 .grid{gap:8px;background:#fff;border:0;padding:8px}
 .project{border:0;background:#fff}
@@ -326,7 +339,10 @@ if(brandMark&&hangingLogo){
    const url=mediaUrl(item.image_path);let media;
    if(item.media_type==='video'){media=document.createElement('video');media.muted=true;media.loop=true;media.autoplay=true;media.playsInline=true;media.setAttribute('aria-label',item.title||'Artwork video');}
    else{media=document.createElement('img');media.alt=item.title||'Artwork';media.loading='lazy';}
-   media.src=url;media.className='live-art-media';cover.append(media);
+   media.className='live-art-media';
+   if(item.media_type==='video')media.addEventListener('loadedmetadata',()=>{if(media.videoWidth&&media.videoHeight)cover.style.aspectRatio=media.videoWidth+'/'+media.videoHeight},{once:true});
+   else media.addEventListener('load',()=>{if(media.naturalWidth&&media.naturalHeight)cover.style.aspectRatio=media.naturalWidth+'/'+media.naturalHeight},{once:true});
+   media.src=url;cover.append(media);
    const info=document.createElement('div');info.className='project-info';const heading=document.createElement('h3');heading.textContent=item.title||'Artwork';info.append(heading);
    if(item.caption){const p=document.createElement('p');p.textContent=item.caption;info.append(p)}
    card.append(cover,info);frag.append(card);
