@@ -74,6 +74,9 @@ footer{border-top:1px solid var(--line);padding:22px 24px;color:#9b8994;font-siz
 @media(max-width:540px){#project-grid{column-gap:6px}#project-grid>.project{margin-bottom:6px}}
 
 
+/* Remove decorative stock bubbles from portfolio artwork tiles */
+#project-grid .cover:before,#project-grid .cover:after{display:none!important;content:none!important}
+
 /* Artwork lightbox */
 .artwork-lightbox{position:fixed;inset:0;z-index:1000;display:grid;place-items:center;padding:28px;background:rgba(42,32,40,.82);backdrop-filter:blur(8px);opacity:0;visibility:hidden;transition:opacity .18s ease,visibility .18s ease}
 .artwork-lightbox.is-open{opacity:1;visibility:visible}
