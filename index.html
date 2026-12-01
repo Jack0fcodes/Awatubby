@@ -9,6 +9,9 @@
 <style>
 :root{--cream:#fff8f3;--header-bg:#f5dce5;--paper:#fffdfb;--ink:#51434b;--muted:#907f89;--pink:#e8b7c9;--rose:#e8b7c9;--lilac:#dcd4f4;--mint:#d5e9df;--butter:#f6e6ad;--line:#f0e4e7;--shadow:0 14px 36px rgba(121,87,105,.10);}
 *{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:var(--cream);color:var(--ink);font-family:ui-rounded,"SF Pro Rounded","Nunito",system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;line-height:1.55}a{color:inherit;text-decoration:none}button{font:inherit;color:inherit;cursor:pointer}
+a,button{-webkit-tap-highlight-color:transparent}
+.nav-links a:focus:not(:focus-visible){outline:none}
+.nav-links a:focus-visible{outline:2px solid var(--accent_color, #c88da8);outline-offset:4px;border-radius:8px}
 .top-note{display:none!important}
 header{position:sticky;top:0;z-index:20;background:var(--header-bg);backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}.nav{max-width:1160px;margin:auto;padding:16px 24px;display:flex;align-items:center;justify-content:space-between;gap:20px}.brand{display:flex;align-items:center;gap:10px;font-weight:900;letter-spacing:-.04em;font-size:21px}.brand-mark{box-sizing:border-box;width:58px;height:58px;min-width:58px;max-width:58px;aspect-ratio:1/1;flex:0 0 58px;border-radius:50%;overflow:hidden;background:#f7d8e2;display:block;position:relative;box-shadow:inset 0 -3px 0 rgba(155,118,147,.12)}.brand-mark img{box-sizing:border-box;display:block;width:100%;height:100%;min-width:100%;max-width:100%;aspect-ratio:1/1;object-fit:cover;object-position:center;border-radius:50%}.nav-links{display:flex;align-items:center;gap:26px;font-size:13px;font-weight:750;color:#82727d}.nav-links a:hover{color:#bd7d98}.nav-cta{padding:10px 16px;background:#fff;border:1px solid var(--line);border-radius:999px;color:#765c6c!important;box-shadow:0 3px 0 #f0e3e8}
 main{overflow:hidden}.wrap{max-width:1160px;margin:auto;padding:0 24px}
