@@ -72,7 +72,15 @@
 <div class="row"><button class="primary" id="save-draft" type="submit">Save drafts</button><button type="button" id="cancel-edit">Cancel</button></div>
 </form></div>
 <div class="panel"><div class="section-title"><h2>Artwork</h2><div class="view-switch"><button type="button" id="grid-view" class="active" aria-pressed="true">Grid</button><button type="button" id="list-view" aria-pressed="false">List</button><button id="refresh" class="small">Refresh</button></div></div><div id="items"><div class="empty">Loading artwork…</div></div></div>
-<div class="panel site-assets-panel"><div class="section-title"><h2>Site images</h2></div><div id="site-assets-list"><div class="empty">Loading…</div></div></div><div class="panel theme-panel"><div class="section-title"><h2>Theme</h2></div><div class="theme-layout"><div id="theme-fields" class="theme-grid">
+<div class="panel site-assets-panel"><div class="section-title"><h2>Site images</h2></div><div id="site-assets-list"><div class="empty">Loading…</div></div></div><div class="panel social-settings-panel">
+<div class="section-title"><h2>Social links</h2></div>
+<p class="muted">Add your profile URLs. Leave a field empty to keep that icon inactive on the portfolio.</p>
+<div class="field"><label for="social-instagram">Instagram</label><input id="social-instagram" type="url" placeholder="https://instagram.com/yourname" autocomplete="url"></div>
+<div class="field"><label for="social-tiktok">TikTok</label><input id="social-tiktok" type="url" placeholder="https://tiktok.com/@yourname" autocomplete="url"></div>
+<div class="field"><label for="social-vgen">VGen</label><input id="social-vgen" type="url" placeholder="https://vgen.co/yourname" autocomplete="url"></div>
+<button type="button" class="primary" id="social-save">Save social links</button>
+</div>
+<div class="panel theme-panel"><div class="section-title"><h2>Theme</h2></div><div class="theme-layout"><div id="theme-fields" class="theme-grid">
 <label class="theme-field"><span class="theme-swatch" data-theme="page_bg" style="background:#fff8f3" aria-hidden="true"></span><span>Page</span><input type="text" class="theme-hex" data-theme-hex="page_bg" value="#FFF8F3" maxlength="7" placeholder="#E8B7C9" spellcheck="false" autocapitalize="characters" aria-label="Page HEX color"></label>
 <label class="theme-field"><span class="theme-swatch" data-theme="header_bg" style="background:#f5dce5" aria-hidden="true"></span><span>Header</span><input type="text" class="theme-hex" data-theme-hex="header_bg" value="#F5DCE5" maxlength="7" placeholder="#E8B7C9" spellcheck="false" autocapitalize="characters" aria-label="Header HEX color"></label>
 <label class="theme-field"><span class="theme-swatch" data-theme="card_bg" style="background:#fffdfb" aria-hidden="true"></span><span>Cards</span><input type="text" class="theme-hex" data-theme-hex="card_bg" value="#FFFDFB" maxlength="7" placeholder="#E8B7C9" spellcheck="false" autocapitalize="characters" aria-label="Cards HEX color"></label>
@@ -118,7 +126,7 @@
    adminEmail=email;message(adminStatus,'Signed in as '+email,'good');
    // Authorization is complete. Load dashboard data independently so a slow
    // gallery/assets/theme request cannot keep the Studio panel hidden.
-   loadItems();loadSiteAssets();loadTheme();
+   loadItems();loadSiteAssets();loadSocialLinks();loadTheme();
    return true;
  }
  let checkingUserId='',readyUserId='',sessionCheckStarted=false;
@@ -206,6 +214,29 @@
  }
  restoreStudioSession();
  window.addEventListener('pageshow',()=>{if(!readyUserId&&!checkingUserId)restoreStudioSession()});
+
+ const socialDefs=[{key:'instagram',id:'social-instagram',label:'Instagram'},{key:'tiktok',id:'social-tiktok',label:'TikTok'},{key:'vgen',id:'social-vgen',label:'VGen'}];
+ async function loadSocialLinks(){
+   const {data,error}=await client.from('site_assets').select('asset_key,image_path');
+   if(error){message(adminStatus,'Could not load social links: '+error.message,'error');return}
+   const values=Object.fromEntries((data||[]).filter(x=>x.asset_key.startsWith('social_')).map(x=>[x.asset_key,x.image_path||'']));
+   socialDefs.forEach(def=>{$(def.id).value=values['social_'+def.key]||''});
+ }
+ $('social-save').addEventListener('click',async()=>{
+   const button=$('social-save');button.disabled=true;
+   try{
+     const rows=socialDefs.map(def=>{
+       const raw=$(def.id).value.trim();
+       if(raw){const parsed=new URL(raw);if(!['http:','https:'].includes(parsed.protocol))throw new Error(def.label+' URL must start with http:// or https://')}
+       return {asset_key:'social_'+def.key,image_path:raw,updated_at:new Date().toISOString()};
+     });
+     const {error}=await client.from('site_assets').upsert(rows,{onConflict:'asset_key'});
+     if(error)throw error;
+     message(adminStatus,'Social links saved.','good');
+   }catch(err){message(adminStatus,err.message||'Could not save social links.','error')}
+   finally{button.disabled=false}
+ });
+
  const siteAssetDefs=[{key:'logo',label:'Logo',note:'Header logo',fallback:'assets/logo/logo.gif'},{key:'hanging_logo',label:'Hanging logo',note:'Logo shown while scrolling',fallback:'assets/logo/hanging-cat.gif'},{key:'header_gif',label:'Header GIF',note:'Hero animation',fallback:'assets/hero/hero.gif'},{key:'about_gif',label:'About GIF',note:'About section image',fallback:'assets/about/about.gif'}];
  async function loadSiteAssets(){
    const host=$('site-assets-list');host.replaceChildren();
