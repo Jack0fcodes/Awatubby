@@ -213,6 +213,13 @@ header .brand-mark.is-hanging .brand-hanging{opacity:1!important;transform:trans
 .live-art-media{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:1}
 .live-art-media.contain{object-fit:contain;padding:8px}
 .project.live-project{cursor:default}
+/* Discourage casual image saving from the portfolio gallery (not DRM). */
+#project-grid .live-art-media,.artwork-lightbox-media{
+  -webkit-touch-callout:none;
+  -webkit-user-select:none;
+  user-select:none;
+  -webkit-user-drag:none;
+}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
@@ -374,6 +381,8 @@ if(brandMark&&hangingLogo){
    if(item.media_type==='video'){media=document.createElement('video');media.muted=true;media.loop=true;media.autoplay=true;media.playsInline=true;media.setAttribute('aria-label',item.title||'Artwork video');}
    else{media=document.createElement('img');media.alt=item.title||'Artwork';media.loading='lazy';}
    media.className='live-art-media';
+   media.draggable=false;
+   media.setAttribute('draggable','false');
    if(item.media_type==='video')media.addEventListener('loadedmetadata',()=>{if(media.videoWidth&&media.videoHeight)cover.style.aspectRatio=media.videoWidth+'/'+media.videoHeight},{once:true});
    else media.addEventListener('load',()=>{if(media.naturalWidth&&media.naturalHeight)cover.style.aspectRatio=media.naturalWidth+'/'+media.naturalHeight},{once:true});
    media.src=url;cover.append(media);
@@ -415,6 +424,12 @@ if(brandMark&&hangingLogo){
  const stage=lightbox?.querySelector('.artwork-lightbox-stage');
  const closeButton=lightbox?.querySelector('.artwork-lightbox-close');
  if(!grid||!lightbox||!stage||!closeButton)return;
+ // Suppress the native long-press/context menu and drag action on gallery artwork.
+ const blockImageSave=event=>{
+  if(event.target.closest('.live-art-media,.artwork-lightbox-media')) event.preventDefault();
+ };
+ document.addEventListener('contextmenu',blockImageSave);
+ document.addEventListener('dragstart',blockImageSave);
  let previousFocus=null;
  const close=()=>{
   if(!lightbox.classList.contains('is-open'))return;
@@ -427,6 +442,8 @@ if(brandMark&&hangingLogo){
  const open=source=>{
   const media=source.cloneNode(true);
   media.className='artwork-lightbox-media';
+  media.draggable=false;
+  media.setAttribute('draggable','false');
   media.removeAttribute('loading');
   media.removeAttribute('width');
   media.removeAttribute('height');
